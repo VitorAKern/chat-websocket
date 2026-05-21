@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat com Salas Privadas</title>
+    <style>
+        body { font-family: sans-serif; max-width: 450px; margin: 20px auto; }
+        #historico { border: 1px solid #ccc; height: 200px; overflow-y: scroll; padding: 10px; margin-bottom: 10px; background: #f9f9f9; }
+        .secao { margin-bottom: 15px; padding: 10px; border: 1px dashed #aaa; }
+    </style>
+</head>
+<body>
+
+    <h2>Chat por Salas 🏢</h2>
+
+    <div class="secao">
+        <label>Nome da Sala:</label>
+        <input type="text" id="nomeSala" value="Javascript">
+        <button onclick="conectarNaSala()">Entrar na Sala</button>
+    </div>
+
+    <div id="historico"></div>
+    <input type="text" id="campoMensagem" placeholder="Digite sua mensagem..." disabled>
+    <button id="btnEnviar" onclick="enviarMensagem()" disabled>Enviar</button>
+
+    <script>
+        const socket = new WebSocket('ws://localhost:8080');
+        const historico = document.getElementById('historico');
+        const campoMensagem = document.getElementById('campoMensagem');
+        const nomeSala = document.getElementById('nomeSala');
+        const btnEnviar = document.getElementById('btnEnviar');
+
+        // Ouvindo as mensagens que chegam do servidor
+        socket.onmessage = (evento) => {
+            const novaMensagem = document.createElement('p');
+            novaMensagem.textContent = evento.data;
+            historico.appendChild(novaMensagem);
+            historico.scrollTop = historico.scrollHeight;
+        };
+
+        // Função para avisar ao servidor em qual sala queremos entrar
+        function conectarNaSala() {
+            const dadosParaEnviar = {
+                tipo: 'entrar',
+                sala: nomeSala.value.trim()
+            };
+
+            socket.send(JSON.stringify(dadosParaEnviar));
+
+            // Libera o chat para digitação
+            campoMensagem.disabled = false;
+            btnEnviar.disabled = false;
+            nomeSala.disabled = true; // Trava a sala para o exemplo ficar simples
+        }
+
+        // Função para enviar a mensagem de texto direcionada
+        function enviarMensagem() {
+            const texto = campoMensagem.value;
+            if (texto.trim() !== "") {
+                const dadosParaEnviar = {
+                    tipo: 'mensagem',
+                    texto: texto
+                };
+
+                socket.send(JSON.stringify(dadosParaEnviar));
+                campoMensagem.value = "";
+            }
+        }
+    </script>
+</body>
+</html>
